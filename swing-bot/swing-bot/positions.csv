@@ -1,0 +1,4 @@
+# Offene Positionen (nur nutzen, wenn dein Repo PRIVAT ist, sonst das Secret POSITIONS verwenden!)
+# Eine Zeile pro Position. entry_date = Kauftag, stop = dein Stop, partial_done = ja nach dem Teilverkauf bei +2R
+# Beispiel:  MSFT,2026-12-01,412.50,398.20,nein
+ticker,entry_date,entry_price,stop,partial_done

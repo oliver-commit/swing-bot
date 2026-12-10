@@ -1,0 +1,54 @@
+# Eigene Aktienliste für UNIVERSE = "file" in config.py
+# Gleichzeitig Ersatzliste, falls die S&P-500-Liste von Wikipedia nicht ladbar ist.
+# Ein Yahoo-Symbol pro Zeile, optional mit Branche:   AAPL, Information Technology
+# Europäische Börsen haben ein Suffix, z. B. SAP.DE (Xetra) oder OMV.VI (Wien).
+# Bei europäischen Aktien in config.py auch MARKET_INDEX anpassen und MIN_DOLLAR_VOLUME senken.
+AAPL, Information Technology
+MSFT, Information Technology
+NVDA, Information Technology
+AVGO, Information Technology
+ORCL, Information Technology
+CRM, Information Technology
+ADBE, Information Technology
+AMD, Information Technology
+CSCO, Information Technology
+QCOM, Information Technology
+TXN, Information Technology
+AMAT, Information Technology
+IBM, Information Technology
+NOW, Information Technology
+INTU, Information Technology
+GOOGL, Communication Services
+META, Communication Services
+NFLX, Communication Services
+DIS, Communication Services
+AMZN, Consumer Discretionary
+TSLA, Consumer Discretionary
+HD, Consumer Discretionary
+MCD, Consumer Discretionary
+UBER, Industrials
+CAT, Industrials
+GE, Industrials
+JPM, Financials
+V, Financials
+MA, Financials
+BAC, Financials
+WFC, Financials
+GS, Financials
+BRK-B, Financials
+LLY, Health Care
+UNH, Health Care
+JNJ, Health Care
+ABBV, Health Care
+MRK, Health Care
+TMO, Health Care
+ABT, Health Care
+ISRG, Health Care
+WMT, Consumer Staples
+COST, Consumer Staples
+PG, Consumer Staples
+KO, Consumer Staples
+PEP, Consumer Staples
+XOM, Energy
+CVX, Energy
+LIN, Materials
