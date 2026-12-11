@@ -3,6 +3,11 @@ name: Backtest
 on:
   workflow_dispatch:
     inputs:
+      strategie:
+        description: "pullback = Swing-Bot-Regeln, momentum = wöchentliches Momentum-Depot"
+        type: choice
+        options: [momentum, pullback]
+        default: momentum
       start:
         description: "Startdatum (JJJJ-MM-TT)"
         type: string
@@ -35,7 +40,13 @@ jobs:
       - name: Backtest ausführen
         env:
           START: ${{ inputs.start }}
-        run: python backtest.py --start "$START" --out results
+          STRATEGIE: ${{ inputs.strategie }}
+        run: |
+          if [ "$STRATEGIE" = "momentum" ]; then
+            python momentum.py --start "$START" --out results
+          else
+            python backtest.py --start "$START" --out results
+          fi
 
       - name: Ergebnisse speichern
         uses: actions/upload-artifact@v7
