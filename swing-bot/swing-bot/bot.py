@@ -133,7 +133,12 @@ def run(cfg, fetcher, now_ny: datetime, account: float | None, positions_text: s
     idx_ind = strategy.add_indicators(idx_df, cfg.RS_LOOKBACK_DAYS)
     last_day = idx_ind.index[-1].date()
 
-    if last_day < today and today.weekday() < 5:
+    close_h, close_m = (int(x) for x in cfg.MARKET_CLOSE.split(":"))
+    market_closed = now_ny.time() >= dtime(close_h, close_m)
+
+    # Nur "keine neuen Daten", wenn die Börse heute schon geschlossen hat.
+    # Vor Börsenschluss ist der letzte Handelstag (z. B. gestern) der aktuelle Stand.
+    if last_day < today and today.weekday() < 5 and market_closed:
         print(f"Keine neuen Daten für {today} (letzter Handelstag {last_day}).")
         if not cfg.SEND_STALE_NOTICE:
             return None
@@ -143,8 +148,7 @@ def run(cfg, fetcher, now_ny: datetime, account: float | None, positions_text: s
 
     market_ok, idx_close, idx_sma = strategy.market_trend(idx_ind)
     header = f"Swing-Bot · {WEEKDAYS[last_day.weekday()]} {fmt_date(last_day)}"
-    close_h, close_m = (int(x) for x in cfg.MARKET_CLOSE.split(":"))
-    if last_day == today and now_ny.time() < dtime(close_h, close_m):
+    if last_day == today and not market_closed:
         header += " (Börse noch offen, Signale vorläufig!)"
     lines = [header,
              f"Marktfilter {cfg.MARKET_INDEX_NAME}: {'positiv' if market_ok else 'NEGATIV'} "
