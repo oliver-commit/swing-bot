@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       strategie:
-        description: "pullback = Swing-Bot-Regeln, momentum = wöchentliches Momentum-Depot"
+        description: "insider = Insider-Käufe, momentum = Momentum-Depot, pullback = Swing-Bot-Regeln"
         type: choice
-        options: [momentum, pullback]
-        default: momentum
+        options: [insider, momentum, pullback]
+        default: insider
       start:
         description: "Startdatum (JJJJ-MM-TT)"
         type: string
@@ -24,7 +24,7 @@ defaults:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
 
@@ -41,8 +41,11 @@ jobs:
         env:
           START: ${{ inputs.start }}
           STRATEGIE: ${{ inputs.strategie }}
+          SEC_USER_AGENT: "swing-bot backtest ${{ github.repository_owner }}@users.noreply.github.com"
         run: |
-          if [ "$STRATEGIE" = "momentum" ]; then
+          if [ "$STRATEGIE" = "insider" ]; then
+            python insider.py --out results
+          elif [ "$STRATEGIE" = "momentum" ]; then
             python momentum.py --start "$START" --out results
           else
             python backtest.py --start "$START" --out results
