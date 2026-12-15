@@ -50,8 +50,8 @@ START_CAPITAL = 100_000
 SEC_URLS = [
     "https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/{q}_form345.zip",
     "https://www.sec.gov/files/datastandardsinnovation/data/insider-transactions-data-sets/{q}_form345.zip",
-    "https://dcm.sec.gov/files/structureddata/data/insider-transactions-data-sets/{q}_form345.zip",
 ]
+FAIL_FAST_AFTER = 3  # so viele Quartale am Anfang ohne Erfolg -> abbrechen statt stundenlang probieren
 
 # Spaltenreihenfolge laut SEC-Dokumentation (falls eine Datei keine Kopfzeile hat)
 COLUMNS = {
@@ -150,36 +150,59 @@ def quarters(start_year: int, today: date) -> list[str]:
             if (y, q) <= (today.year, (today.month - 1) // 3 + 1)]
 
 
-def download_sec(start_year: int, user_agent: str, cache_dir: str | None = None) -> pd.DataFrame:
+def _snippet(text: str, n: int = 160) -> str:
+    """Kurzer, lesbarer Auszug aus einer Fehlerseite."""
+    plain = re.sub(r"<[^>]+>", " ", text or "")
+    return re.sub(r"\s+", " ", plain).strip()[:n]
+
+
+def fetch_quarter(q: str, session, headers: dict) -> tuple[bytes | None, list[str]]:
     import requests
 
-    frames, missing = [], []
+    problems = []
+    for url in SEC_URLS:
+        for attempt in range(3):
+            try:
+                resp = session.get(url.format(q=q), headers=headers, timeout=120)
+            except requests.RequestException as exc:
+                problems.append(f"Verbindungsfehler {exc.__class__.__name__}")
+                time.sleep(3 * (attempt + 1))
+                continue
+            if resp.status_code == 200 and resp.content[:2] == b"PK":
+                return resp.content, problems
+            problems.append(f"HTTP {resp.status_code}: {_snippet(resp.text)}")
+            if resp.status_code in (429, 503):
+                time.sleep(10 * (attempt + 1))
+                continue
+            break
+    return None, problems
+
+
+def download_sec(start_year: int, user_agent: str, cache_dir: str | None = None, session=None) -> pd.DataFrame:
+    import requests
+
+    session = session or requests.Session()
+    headers = {"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"}
+    print(f"Absenderkennung für die SEC: {user_agent!r}")
+    frames, missing, failed_in_row = [], [], 0
     for q in quarters(start_year, date.today()):
         cached = os.path.join(cache_dir, f"{q}.parquet") if cache_dir else None
         if cached and os.path.exists(cached):
             frames.append(pd.read_parquet(cached))
             continue
-        raw = None
-        for url in SEC_URLS:
-            for attempt in range(3):
-                try:
-                    resp = requests.get(url.format(q=q), headers={"User-Agent": user_agent}, timeout=120)
-                except requests.RequestException as exc:
-                    print(f"  {q}: Verbindungsfehler ({exc}), neuer Versuch")
-                    time.sleep(5 * (attempt + 1))
-                    continue
-                if resp.status_code == 200 and resp.content[:2] == b"PK":
-                    raw = resp.content
-                elif resp.status_code == 429:
-                    time.sleep(10 * (attempt + 1))
-                    continue
-                break
-            if raw:
-                break
-            time.sleep(0.5)
+        raw, problems = fetch_quarter(q, session, headers)
         if raw is None:
             missing.append(q)
+            print(f"  {q}: nicht geladen. {' | '.join(dict.fromkeys(problems))}")
+            failed_in_row += 1
+            if not frames and failed_in_row >= FAIL_FAST_AFTER:
+                raise SystemExit(
+                    "Die SEC liefert keine Daten (siehe Antworten oben). Abbruch nach "
+                    f"{FAIL_FAST_AFTER} Quartalen. Häufigste Ursache: Absenderkennung. Lege das Secret "
+                    "SEC_USER_AGENT mit deinem Namen und deiner E-Mail an, z. B. 'Max Muster max@example.com'."
+                )
             continue
+        failed_in_row = 0
         part = parse_quarter(raw)
         print(f"  {q}: {len(part)} Insider-Käufe")
         if cached:
@@ -464,7 +487,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="backtest_results")
     parser.add_argument("--cache", default=None, help="Ordner zum Zwischenspeichern der SEC-Daten")
     args = parser.parse_args(argv)
-    user_agent = os.environ.get("SEC_USER_AGENT", "swing-bot backtest (private research)")
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "swingbot")
+    user_agent = os.environ.get("SEC_USER_AGENT", "").strip() or f"SwingBot Research {owner}@users.noreply.github.com"
 
     print("Lade SEC-Insiderdaten …")
     if args.cache:
