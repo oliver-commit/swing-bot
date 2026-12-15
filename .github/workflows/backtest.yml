@@ -41,7 +41,8 @@ jobs:
         env:
           START: ${{ inputs.start }}
           STRATEGIE: ${{ inputs.strategie }}
-          SEC_USER_AGENT: "swing-bot backtest ${{ github.repository_owner }}@users.noreply.github.com"
+          # Name und E-Mail für die SEC (Secret), sonst eine Standardkennung
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           if [ "$STRATEGIE" = "insider" ]; then
             python insider.py --out results
@@ -52,7 +53,9 @@ jobs:
           fi
 
       - name: Ergebnisse speichern
+        if: always()
         uses: actions/upload-artifact@v7
         with:
+          if-no-files-found: ignore
           name: backtest-ergebnisse
           path: swing-bot/swing-bot/results/
